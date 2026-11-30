@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    body {
+      width: 310px; background: #0a0a0a; color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 18px; margin: 0; animation: popIn 0.25s ease-out;
+    }
+    .header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+    h2 { font-family: Georgia, serif; font-weight: 400; margin: 0; font-size: 20px; }
+    label { display: block; font-size: 12px; color: #a3a3a3; margin: 10px 0 4px; }
+    input, select {
+      width: 100%; box-sizing: border-box; background: #141414;
+      border: 1px solid #2b2b2b; color: #ffffff; padding: 9px 12px;
+      border-radius: 12px; font-size: 13px; outline: none;
+    }
+    input:focus { border-color: #ffffff; }
+    button {
+      width: 100%; margin-top: 16px; background: #ffffff; color: #0a0a0a;
+      border: none; padding: 11px; border-radius: 14px; font-weight: 600;
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    #msg { font-size: 12px; color: #22c55e; margin-top: 10px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header"><span class="dot"></span><h2>J.A.R.V.I.S. Pro</h2></div>
+  <label>Google AI Studio API Key</label>
+  <input type="password" id="geminiKey" placeholder="AIzaSy..." />
+  <label>Fish Audio API Key (Voice)</label>
+  <input type="password" id="fishKey" placeholder="Optional Fish Audio key" />
+  <label>Fish Audio Voice ID</label>
+  <input type="text" id="fishModelId" placeholder="Optional voice reference ID" />
+  <label>How should J.A.R.V.I.S. address you?</label>
+  <select id="honorific">
+    <option value="Sir">Sir</option>
+    <option value="Ma'am">Ma'am</option>
+    <option value="Boss">Boss</option>
+  </select>
+  <button id="save">Activate J.A.R.V.I.S.</button>
+  <div id="msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
