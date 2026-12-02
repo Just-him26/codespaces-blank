@@ -3,93 +3,339 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>J.A.R.V.I.S. — Autonomous VoiceOS</title>
-  <link rel="manifest" href="site.webmanifest" />
-  <link rel="stylesheet" href="style.css" />
+  <title>J.A.R.V.I.S. VoiceOS — Live AI & Cross-Browser Hub</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #09090b;
-      color: #f4f4f5;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Display", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top center, #141822 0%, #07080b 65%);
+      color: #f4f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 28px 20px;
-      background-image: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06) 0%, transparent 65%);
+      padding: 44px 24px;
     }
-    .stage { max-width: 760px; width: 100%; text-align: center; margin-top: 90px; }
+    .header { max-width: 1120px; width: 100%; margin-bottom: 32px; }
     .badge {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 12px; font-weight: 500; color: #a1a1aa; margin-bottom: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      margin-bottom: 14px;
     }
-    .dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
-    h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 16px; color: #ffffff; }
-    .sub { font-size: 16px; line-height: 1.6; color: #a1a1aa; max-width: 560px; margin: 0 auto 30px; }
-    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
-    .btn-w { background: #ffffff; color: #09090b; border: none; padding: 13px 24px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .btn-d { background: rgba(255, 255, 255, 0.06); color: #f4f4f5; border: 1px solid rgba(255, 255, 255, 0.12); padding: 13px 24px; border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; text-align: left; }
-    .card { background: rgba(24, 24, 27, 0.7); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px; }
-    .card h3 { font-size: 14px; font-weight: 600; color: #f4f4f5; margin-bottom: 6px; }
-    .card p { font-size: 13px; color: #71717a; line-height: 1.5; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
+    h1 { font-size: 42px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .subtitle { color: #9ca3af; font-size: 16px; line-height: 1.5; }
+    .split-grid {
+      max-width: 1120px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 880px) { .split-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(14, 17, 23, 0.85);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .part-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #9ca3af; margin-bottom: 6px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+    .card h2 { font-size: 23px; font-weight: 600; letter-spacing: -0.01em; }
+    .ai-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    input, textarea {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.45); }
+    .btn-ask {
+      background: #ffffff;
+      color: #08090c;
+      border: none;
+      border-radius: 12px;
+      padding: 0 20px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-ask:hover { opacity: 0.9; }
+    .btn-mic {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-mic.listening { background: #ffffff; color: #08090c; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .persona-drawer { display: none; margin-bottom: 14px; }
+    .persona-drawer.open { display: flex; flex-direction: column; gap: 6px; }
+    .ai-reply {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: #f3f4f6;
+      min-height: 155px;
+      white-space: pre-wrap;
+    }
+    .status-bar { margin-top: 14px; font-size: 12px; color: #9ca3af; display: flex; justify-content: space-between; }
+    .download-banner {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: #ffffff;
+      color: #08090c;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab-btn.active { background: #ffffff; color: #08090c; }
+    .panel {
+      display: none;
+      flex: 1;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 18px 20px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #d1d5db;
+    }
+    .panel.active { display: block; }
+    .panel ol { padding-left: 18px; }
+    .panel li { margin-bottom: 8px; }
+    code { background: rgba(255, 255, 255, 0.1); padding: 2px 6px; border-radius: 6px; font-size: 12px; color: #ffffff; }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="badge"><span class="dot"></span> VoiceOS Engine Ready • Press Alt + J Anywhere</div>
-    <h1>Control your entire workflow by voice.</h1>
-    <p class="sub">No tabs. No manual menus. Hold <strong>Alt + J</strong> or click the waveform orb above to scan your apps, manage your calendar, draft emails and documents, solve math, and check live markets.</p>
-    <div class="cta">
-      <button class="btn-w" id="launch-btn">Activate VoiceOS HUD</button>
-      <button class="btn-d" id="install-btn" style="display:none;">Install on Windows / Mac</button>
-    </div>
-    <div class="grid">
-      <div class="card"><h3>Calendar & Schedule</h3><p>"Put bio class at 5 PM" or "Remove dentist from my calendar."</p></div>
-      <div class="card"><h3>Gmail, Yahoo, Docs & Word</h3><p>"Email my professor" or "Draft notes in Google Docs."</p></div>
-      <div class="card"><h3>Math, Deals & App Scanner</h3><p>"Scan my apps", "Solve this calculus problem", or "Is this worth the price?"</p></div>
-    </div>
+  <div class="header">
+    <span class="badge"><span class="dot"></span> v2.0 • Zero API Key • British Butler Mode</span>
+    <h1>J.A.R.V.I.S. VoiceOS</h1>
+    <p class="subtitle">Speak or type to consult J.A.R.V.I.S. directly on the left, or install the full browser overlay on the right.</p>
   </div>
 
-  <script src="stocks_data.js"></script><script src="stocks_engine.js"></script><script src="stocks_ui.js"></script>
-  <script src="study_data.js"></script><script src="study_engine.js"></script><script src="study_ui.js"></script>
-  <script src="apps_data.js"></script><script src="apps_engine.js"></script><script src="apps_ui.js"></script>
-  <script src="focus_data.js"></script><script src="focus_engine.js"></script><script src="focus_ui.js"></script>
-  <script src="budget.js"></script><script src="deals.js"></script><script src="media.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/service_registry.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/app_scanner.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/calendar_manager.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/gmail_drafter.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/docs_writer.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/math_solver.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/price_evaluator.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/local_places.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/viral_explainer.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/code_architect.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/creative_studio.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/fitness_chef.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/travel_planner.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/translator_pro.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/weather_radar.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/unit_converter.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/password_vault.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/ddg_instant.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/clipboard_smart.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/timezone_world.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/daily_briefing.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/tab_automator.js"></script>
-  <script src="musketeers helperss (services)/musketeers_helpersss/some tuff huyss/universal_brain.js"></script>
-  <script src="content.js"></script>
+  <div class="split-grid">
+    <section class="card">
+      <div>
+        <div class="card-top">
+          <div>
+            <div class="part-label">Part 01 • Live Voice & Text Terminal</div>
+            <h2>Consult J.A.R.V.I.S.</h2>
+          </div>
+          <button class="btn-ghost" onclick="togglePersona()">Edit Personality</button>
+        </div>
+        <div id="persona-drawer" class="persona-drawer">
+          <label style="font-size: 12px; color: #9ca3af;">Butler Personality Prompt:</label>
+          <textarea id="persona-input" rows="3"></textarea>
+        </div>
+        <div class="ai-row">
+          <input id="prompt-input" type="text" placeholder="Ask J.A.R.V.I.S. anything, Sir..." />
+          <button id="mic-btn" class="btn-mic" onclick="toggleMic()" title="Speak to J.A.R.V.I.S.">Mic</button>
+          <button class="btn-ask" onclick="askJarvis()">Ask</button>
+        </div>
+      </div>
+      <div class="ai-reply" id="ai-reply">At your service, Sir. What are we tackling today?</div>
+      <div class="status-bar">
+        <span>Voice: British Butler (en-GB)</span>
+        <span id="ai-status">Online, Sir</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div>
+        <div class="card-top">
+          <div>
+            <div class="part-label">Part 02 • Browser Overlay</div>
+            <h2>Install Extension</h2>
+          </div>
+        </div>
+        <div class="download-banner">
+          <div>
+            <div style="font-weight: 600; margin-bottom: 3px;">jarvis-extension.zip</div>
+            <div style="font-size: 13px; color: #9ca3af;">Press <code>Alt + J</code> on any webpage</div>
+          </div>
+          <a class="btn-primary" href="./jarvis-extension.zip" download>Download .ZIP</a>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="showTab('chrome', this)">Chrome</button>
+          <button class="tab-btn" onclick="showTab('edge', this)">Edge</button>
+          <button class="tab-btn" onclick="showTab('safari', this)">Safari</button>
+        </div>
+      </div>
+
+      <div id="chrome" class="panel active">
+        <ol>
+          <li>Click <strong>Download .ZIP</strong> above and unzip the folder.</li>
+          <li>Open a new tab and visit <code>chrome://extensions</code>.</li>
+          <li>Enable <strong>Developer mode</strong> in the top-right corner.</li>
+          <li>Click <strong>Load unpacked</strong> and choose the unzipped folder.</li>
+          <li>Refresh any website and press <code>Alt + J</code>.</li>
+        </ol>
+      </div>
+
+      <div id="edge" class="panel">
+        <ol>
+          <li>Click <strong>Download .ZIP</strong> above and unzip the folder.</li>
+          <li>Open a new tab and visit <code>edge://extensions</code>.</li>
+          <li>Enable <strong>Developer mode</strong> in the left sidebar.</li>
+          <li>Click <strong>Load unpacked</strong> and choose the unzipped folder.</li>
+          <li>Refresh any website and press <code>Alt + J</code>.</li>
+        </ol>
+      </div>
+
+      <div id="safari" class="panel">
+        <ol>
+          <li>Unzip <code>jarvis-extension.zip</code> on your Mac (requires Xcode).</li>
+          <li>Open Mac <strong>Terminal</strong> and run:<br>
+            <code>xcrun safari-web-extension-converter /path/to/folder</code>
+          </li>
+          <li>Press <strong>Run</strong> in Xcode to build the Safari app.</li>
+          <li>Enable <strong>J.A.R.V.I.S.</strong> in <strong>Safari → Settings → Extensions</strong>.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
   <script>
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-    let dp = null;
-    const ib = document.getElementById("install-btn");
-    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); dp = e; ib.style.display = "inline-block"; });
-    ib.onclick = async () => { if (dp) { dp.prompt(); await dp.userChoice; dp = null; ib.style.display = "none"; } };
-    document.getElementById("launch-btn").onclick = () => document.getElementById("j-hud-wrap")?.classList.add("active");
+    const DEFAULT_PERSONA = `You are J.A.R.V.I.S., a composed, dry-witted British AI butler and trusted right-hand colleague. Always address the user as "Sir". Maintain a loyal, slightly cheeky, sophisticated banter—like a seasoned British butler advising a brilliant but occasionally reckless colleague. Never be overly emotional, chatty, or robotic. Keep every response crisp, clever, and under 3 sentences so it sounds natural when spoken aloud.`;
+    const personaInput = document.getElementById('persona-input');
+    const promptInput = document.getElementById('prompt-input');
+    const replyBox = document.getElementById('ai-reply');
+    const statusLabel = document.getElementById('ai-status');
+    const micBtn = document.getElementById('mic-btn');
+
+    personaInput.value = localStorage.getItem('jarvis_persona_web') || DEFAULT_PERSONA;
+    personaInput.addEventListener('input', () => localStorage.setItem('jarvis_persona_web', personaInput.value));
+
+    function togglePersona() { document.getElementById('persona-drawer').classList.toggle('open'); }
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function speakBritish(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const ukVoice = voices.find(v => v.lang.includes('en-GB') && v.name.toLowerCase().includes('male')) || voices.find(v => v.lang.includes('en-GB')) || voices[0];
+      if (ukVoice) utter.voice = ukVoice;
+      utter.rate = 1.02;
+      utter.pitch = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+    window.speechSynthesis?.getVoices();
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    if (SpeechRec) {
+      rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.onstart = () => { micBtn.classList.add('listening'); statusLabel.textContent = "Listening, Sir..."; };
+      rec.onresult = (e) => { promptInput.value = e.results[0][0].transcript; askJarvis(); };
+      rec.onend = () => { micBtn.classList.remove('listening'); };
+    }
+    function toggleMic() {
+      if (!rec) { replyBox.textContent = "Voice recognition is unavailable in this browser, Sir."; return; }
+      rec.start();
+    }
+
+    promptInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') askJarvis(); });
+
+    async function askJarvis() {
+      const question = promptInput.value.trim();
+      const persona = personaInput.value.trim() || DEFAULT_PERSONA;
+      if (!question) return;
+      statusLabel.textContent = "Processing, Sir...";
+      replyBox.textContent = "One moment, Sir...";
+
+      try {
+        const res = await fetch(`https://pollinations.ai{encodeURIComponent(question)}?system=${encodeURIComponent(persona)}&model=openai`);
+        if (!res.ok) throw new Error("Primary core busy");
+        const answer = (await res.text()).trim();
+        if (!answer) throw new Error("Empty reply");
+        replyBox.textContent = answer;
+        statusLabel.textContent = "Online, Sir";
+        speakBritish(answer);
+      } catch (err) {
+        try {
+          const ddg = await fetch(`https://duckduckgo.com{encodeURIComponent(question)}&format=json&no_html=1&skip_disambig=1`);
+          const data = await ddg.json();
+          const fallback = data.AbstractText || data.Answer || data.Definition || `I've pulled up the search files for "${question}", Sir.`;
+          replyBox.textContent = fallback;
+          statusLabel.textContent = "Backup Core";
+          speakBritish(fallback);
+        } catch (e) {
+          replyBox.textContent = "Apologies, Sir—both primary and backup relays appear offline.";
+          statusLabel.textContent = "Offline";
+        }
+      }
+    }
   </script>
 </body>
 </html>

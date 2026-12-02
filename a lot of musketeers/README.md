@@ -1,15 +1,9 @@
-# J.A.R.V.I.S. Enterprise Modular HUD (v4.0)
-A modular AI browser assistant built for Chrome, Opera, and Opera GX.
+# J.A.R.V.I.S. VoiceOS
 
-## Included Modules
-- **Stocks (`stocks_*.js`):** Live Yahoo Finance & DuckDuckGo Finance quotes and custom watchlists.
-- **Deals & Budget (`deals.js`, `budget.js`):** Instant deal hunting via The Deal Wizard (`thedealwizard.com`) + monthly expense tracking.
-- **Study & Page Vision (`study_*.js`):** One-click webpage summaries, resume metric critiques, and interactive quiz generation.
-- **Apps & Briefing (`apps_*.js`):** Connected app cards (Gmail, Calendar, Spotify, Docs, The Deal Wizard) + persistent lists.
-- **Focus Engine (`focus_*.js`):** Built-in Pomodoro countdown timer with voice alerts.
-- **Media Controller (`media.js`):** Voice playback control for YouTube, Spotify, and browser media.
+A voice-activated AI operating system overlay for Google Chrome, Microsoft Edge, and Apple Safari.
 
-## Quick Start
-1. Open `chrome://extensions` or `opera://extensions` and turn on **Developer mode**.
+## Quick Setup
+1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
 2. Click **Load unpacked** and select this folder.
-3. Click the extension toolbar icon (or press `Alt + J` on any webpage) to add your Gemini API key and launch the HUD.
+3. Open any webpage and hold **Alt + J** (or bind any custom key in **Settings**).
+4. Enter your Gemini API key in **Settings** and start speaking.

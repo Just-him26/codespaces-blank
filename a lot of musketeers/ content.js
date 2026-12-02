@@ -1,200 +1,330 @@
 (() => {
   if (document.getElementById("j-hud-wrap")) return;
 
-  const isExt = typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id;
   const Store = {
     async get(keys) {
-      if (isExt && chrome.storage) return await chrome.storage.local.get(keys);
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        return chrome.storage.local.get(keys);
+      }
       const out = {};
-      keys.forEach((k) => { try { out[k] = JSON.parse(localStorage.getItem("j_" + k)); } catch { out[k] = null; } });
+      keys.forEach((k) => {
+        try {
+          out[k] = JSON.parse(localStorage.getItem("j_" + k));
+        } catch (err) {
+          out[k] = null;
+        }
+      });
       return out;
     },
     async set(obj) {
-      if (isExt && chrome.storage) return await chrome.storage.local.set(obj);
-      Object.entries(obj).forEach(([k, v]) => localStorage.setItem("j_" + k, JSON.stringify(v)));
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        return chrome.storage.local.set(obj);
+      }
+      Object.entries(obj).forEach(([k, v]) => {
+        localStorage.setItem("j_" + k, JSON.stringify(v));
+      });
     }
   };
 
-  function openLink(url) {
-    if (isExt) chrome.runtime.sendMessage({ action: "new_tab", url: url });
-    else window.open(url, "_blank", "noopener");
-  }
+  let shortcut = { modifier: "Alt", key: "KeyJ", label: "Alt + J" };
+  let isRecordingShortcut = false;
+  let isHolding = false;
+  let currentAudio = null;
 
   const wrap = document.createElement("div");
   wrap.id = "j-hud-wrap";
-  wrap.innerHTML = [
-    '<div id="j-main-bar" class="j-glass">',
-    '  <div id="j-core" title="Click or press Alt+J">',
-    '    <span class="j-wave-bar"></span><span class="j-wave-bar"></span><span class="j-wave-bar"></span><span class="j-wave-bar"></span><span class="j-wave-bar"></span>',
-    '  </div>',
-    '  <div style="flex:1; min-width:0;">',
-    '    <div id="j-header">',
-    '      <span id="j-status">J.A.R.V.I.S. // VOICE OS</span>',
-    '      <div id="j-nav">',
-    '        <button class="j-btn" id="j-apps-btn">Apps</button>',
-    '        <button class="j-btn" id="j-key-btn">Key</button>',
-    '        <button class="j-btn" id="j-close">✕</button>',
-    '      </div>',
-    '    </div>',
-    '    <div id="j-out">Hold [Alt + J] or click the orb to speak...</div>',
-    '    <div style="display:flex; gap:8px; margin-top:8px;">',
-    '      <input id="j-cmd-in" class="j-input" placeholder="Ask Jarvis anything..." />',
-    '    </div>',
-    '  </div>',
-    '</div>',
-    '<div id="j-drawer" class="j-glass"></div>'
-  ].join("");
+  wrap.innerHTML = `
+    <div class="j-pill">
+      <div class="j-top">
+        <div class="j-brand">
+          <div class="j-bars">
+            <div class="j-bar"></div>
+            <div class="j-bar"></div>
+            <div class="j-bar"></div>
+            <div class="j-bar"></div>
+          </div>
+          <span class="j-status" id="j-status">J.A.R.V.I.S. • ${shortcut.label}</span>
+        </div>
+        <div class="j-controls">
+          <button class="j-btn-icon" id="j-apps-btn">Apps</button>
+          <button class="j-btn-icon" id="j-cfg-btn">Settings</button>
+          <button class="j-btn-icon" id="j-close-btn">✕</button>
+        </div>
+      </div>
+
+      <input id="j-input" type="text" placeholder="Hold ${shortcut.label} and speak, or type..." autocomplete="off" />
+
+      <div class="j-card" id="j-card">
+        <div class="j-card-title" id="j-card-title">J.A.R.V.I.S.</div>
+        <div class="j-card-body" id="j-card-body"></div>
+      </div>
+
+      <div class="j-drawer" id="j-apps-drawer">
+        <div class="j-card-title">Connected Integrations</div>
+        <div class="j-app-grid" id="j-app-grid"></div>
+      </div>
+
+      <div class="j-drawer" id="j-cfg-drawer">
+        <div class="j-row">
+          <button class="j-btn-icon" id="j-bind-btn" style="flex:1; padding:8px;">Shortcut: ${shortcut.label} (Click to change)</button>
+        </div>
+        <div class="j-row">
+          <input class="j-field" id="j-gemini-key" type="password" placeholder="Gemini API Key" />
+          <button class="j-btn-icon" id="j-save-cfg">Save</button>
+        </div>
+        <div class="j-row">
+          <input class="j-field" id="j-fish-key" type="password" placeholder="Fish Audio Key (Optional)" />
+          <input class="j-field" id="j-fish-id" type="text" placeholder="Voice ID" />
+        </div>
+      </div>
+    </div>
+  `;
   document.body.appendChild(wrap);
 
-  const core = document.getElementById("j-core");
-  const status = document.getElementById("j-status");
-  const out = document.getElementById("j-out");
-  const input = document.getElementById("j-cmd-in");
-  const drawer = document.getElementById("j-drawer");
-  let drawerOpen = false, listening = false, timer = null, currentAudio = null;
+  const statusEl = document.getElementById("j-status");
+  const inputEl = document.getElementById("j-input");
+  const cardEl = document.getElementById("j-card");
+  const cardTitleEl = document.getElementById("j-card-title");
+  const cardBodyEl = document.getElementById("j-card-body");
+  const appsDrawer = document.getElementById("j-apps-drawer");
+  const cfgDrawer = document.getElementById("j-cfg-drawer");
+  const bindBtn = document.getElementById("j-bind-btn");
+
+  const APPS = [
+    { id: "Gmail", name: "Gmail" },
+    { id: "Calendar", name: "Calendar" },
+    { id: "Spotify", name: "Spotify" },
+    { id: "Canvas", name: "Canvas / School" },
+    { id: "Stocks", name: "Live Stocks" },
+    { id: "Notes", name: "Notes" }
+  ];
+
+  async function renderApps() {
+    const saved = await Store.get(["connected_apps"]);
+    const linked = saved.connected_apps || { Gmail: true, Calendar: true, Spotify: true, Stocks: true };
+    const grid = document.getElementById("j-app-grid");
+    grid.innerHTML = APPS.map((app) => {
+      const isOn = Boolean(linked[app.id]);
+      return `
+        <div class="j-app-card">
+          <span>${app.name}</span>
+          <button class="j-connect-btn ${isOn ? "linked" : ""}" data-app="${app.id}">
+            ${isOn ? "Connected" : "Connect"}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll(".j-connect-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        const id = btn.dataset.app;
+        const data = await Store.get(["connected_apps"]);
+        const map = data.connected_apps || { Gmail: true, Calendar: true, Spotify: true, Stocks: true };
+        map[id] = !map[id];
+        await Store.set({ connected_apps: map });
+        renderApps();
+      };
+    });
+  }
+
+  async function loadSettings() {
+    const saved = await Store.get(["jarvis_shortcut", "jarvis_api_key", "fishKey", "fishModelId"]);
+    if (saved.jarvis_shortcut) {
+      shortcut = saved.jarvis_shortcut;
+      updateShortcutUI();
+    }
+    if (saved.jarvis_api_key) document.getElementById("j-gemini-key").value = saved.jarvis_api_key;
+    if (saved.fishKey) document.getElementById("j-fish-key").value = saved.fishKey;
+    if (saved.fishModelId) document.getElementById("j-fish-id").value = saved.fishModelId;
+    renderApps();
+  }
+
+  function updateShortcutUI() {
+    statusEl.textContent = `J.A.R.V.I.S. • ${shortcut.label}`;
+    inputEl.placeholder = `Hold ${shortcut.label} and speak, or type...`;
+    bindBtn.textContent = `Shortcut: ${shortcut.label} (Click to change)`;
+  }
 
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = SR ? new SR() : null;
   if (rec) {
+    rec.continuous = false;
+    rec.interimResults = true;
     rec.lang = "en-US";
-    rec.onstart = () => { listening = true; clearTimeout(timer); wrap.classList.add("active"); core.classList.add("listening"); status.textContent = "LISTENING..."; };
     rec.onresult = (e) => {
-      const r0 = e.results && e.results.length > 0 ? e.results.item(0) : null;
-      const a0 = r0 && r0.length > 0 ? r0.item(0) : null;
-      if (a0 && a0.transcript) route(a0.transcript);
+      const transcript = Array.from(e.results).map((r) => r.transcript).join("");
+      inputEl.value = transcript;
     };
-    rec.onend = () => { listening = false; core.classList.remove("listening"); };
+    rec.onend = () => {
+      wrap.classList.remove("listening");
+      if (inputEl.value.trim()) runCommand(inputEl.value.trim());
+    };
   }
 
-  function speakMale(msg) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(msg);
-    const v = speechSynthesis.getVoices().find((x) => /uk english male|daniel|arthur|david|mark|alex|male/i.test(x.name)) || speechSynthesis.getVoices().find((x) => x.lang === "en-GB");
-    if (v) u.voice = v;
-    u.pitch = 0.92; u.rate = 1.05;
-    speechSynthesis.speak(u);
-  }
-
-  window.JarvisSpeak = (msg, hideMs = 8500) => {
-    wrap.classList.add("active");
-    status.textContent = "J.A.R.V.I.S. // ACTIVE";
-    out.textContent = msg;
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-    speechSynthesis.cancel();
-
-    if (isExt) {
-      chrome.runtime.sendMessage({ action: "speak_fish", text: msg }, (r) => {
-        if (r && r.audioUrl) { currentAudio = new Audio(r.audioUrl); currentAudio.play().catch(() => speakMale(msg)); }
-        else speakMale(msg);
-      });
-    } else speakMale(msg);
-
-    clearTimeout(timer);
-    if (hideMs > 0 && !drawerOpen) timer = setTimeout(() => { if (!listening && !drawerOpen && document.activeElement !== input) wrap.classList.remove("active"); }, hideMs);
-  };
-
-  function showCard(fn) { wrap.classList.add("active"); drawerOpen = true; drawer.classList.add("open"); clearTimeout(timer); fn(drawer); }
-  function closeCard() { drawerOpen = false; drawer.classList.remove("open"); }
-
-  async function askAI(prompt, context) {
-    if (isExt) {
-      return new Promise((resolve) => chrome.runtime.sendMessage({ action: "ask_ai", prompt: prompt, context: context }, (r) => resolve(r?.reply || r?.error || "Done.")));
-    }
-    const d = await Store.get(["jarvis_api_key", "geminiKey"]);
-    const key = (d.jarvis_api_key || d.geminiKey || "").trim();
-    if (!key) return "Please click Key to add your free Gemini API key.";
-    const ep = new URL("https://googleapis.com");
-    ep.searchParams.set("key", key);
-    const r = await fetch(ep.toString(), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt + "\nContext: " + (context || "") }] }],
-        generationConfig: { temperature: 0.6, maxOutputTokens: 320, thinkingConfig: { thinkingBudget: 0 } }
-      })
-    });
-    const j = await r.json();
-    return (j?.candidates?.at(0)?.content?.parts?.at(0)?.text || "Done.").replace(/\*/g, "").trim();
-  }
-
-  async function route(raw) {
-    status.textContent = "PROCESSING...";
-    closeCard();
-    const ctx = window.StudyData ? window.StudyData.scrapePage().slice(0, 800) : document.title;
-
-    let res = null;
-    if (isExt) {
-      res = await new Promise((resolve) => chrome.runtime.sendMessage({ action: "smart_intent", prompt: raw, context: ctx }, (r) => resolve(r)));
+  function startListening() {
+    wrap.classList.add("active", "listening");
+    statusEl.textContent = "Listening...";
+    inputEl.value = "";
+    if (currentAudio) currentAudio.pause();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (rec) {
+      try {
+        rec.start();
+      } catch (err) {
+        inputEl.focus();
+      }
     } else {
-      const reply = await askAI("Respond to user naturally in 2 sentences: " + raw, ctx);
-      return window.JarvisSpeak(reply);
+      inputEl.focus();
     }
+  }
 
-    if (res?.error || !res?.result) return window.JarvisSpeak(res?.error || "Unable to process request.");
-    const { intent, param, draft, speech } = res.result;
-
-    if (intent === "apps_list") {
-      if (window.AppsUI) showCard((box) => window.AppsUI.render(box));
-      return window.JarvisSpeak(speech || "Click Connect next to any app below.", 0);
-    }
-    if (intent === "stock_check" && window.StocksEngine) return window.JarvisSpeak(await window.StocksEngine.run(param || raw));
-    if (intent === "deal_search" && window.JarvisDeals) return window.JarvisSpeak(window.JarvisDeals.run(param || raw));
-    if (intent === "budget_log" && window.JarvisBudget) return window.JarvisSpeak(await window.JarvisBudget.run(param || raw));
-    if (intent === "media_ctrl" && window.JarvisMedia) return window.JarvisSpeak(window.JarvisMedia.run(param || raw));
-    if (intent === "timer_set" && window.FocusEngine) return window.JarvisSpeak(window.FocusEngine.run(param || raw));
-
-    if (window.JarvisServices) {
-      const svc = await window.JarvisServices.execute(intent, param, raw, draft);
-      if (svc) {
-        if (svc.needApp) {
-          if (window.AppsUI) showCard((box) => window.AppsUI.render(box));
-          return window.JarvisSpeak(svc.speech, 0);
-        }
-        if (svc.url) openLink(svc.url);
-        if (svc.cardTitle) {
-          showCard((box) => {
-            box.innerHTML =
-              '<div class="j-title">' + svc.cardTitle + '</div>' +
-              '<div style="font-size:13px;white-space:pre-wrap;color:#e4e4e7;">' + svc.cardText + '</div>' +
-              '<div style="display:flex;gap:6px;margin-top:6px;"><button class="j-btn on" id="j-sv-cp">Copy</button>' +
-              (svc.openUrl ? '<button class="j-btn" id="j-sv-op">' + (svc.openLabel || "Open") + '</button>' : '') + '</div>';
-            document.getElementById("j-sv-cp").onclick = () => { navigator.clipboard.writeText(svc.cardText); window.JarvisSpeak("Copied."); };
-            if (svc.openUrl) document.getElementById("j-sv-op").onclick = () => openLink(svc.openUrl);
-          });
-          return window.JarvisSpeak(svc.speech, 0);
-        }
-        if (svc.aiPrompt) {
-          const aiAns = await askAI(svc.aiPrompt, svc.aiContext);
-          return window.JarvisSpeak(aiAns, 10000);
-        }
-        if (svc.speech) return window.JarvisSpeak(svc.speech);
+  function stopListening() {
+    wrap.classList.remove("listening");
+    statusEl.textContent = "Processing...";
+    if (rec) {
+      try {
+        rec.stop();
+      } catch (err) {
+        // Ignore if not running
       }
     }
-
-    window.JarvisSpeak(speech || "Done.");
   }
 
+  function matchesShortcut(e) {
+    if (e.code !== shortcut.key) return false;
+    if (shortcut.modifier === "None") return !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+    if (shortcut.modifier === "Alt") return e.altKey;
+    if (shortcut.modifier === "Control") return e.ctrlKey;
+    if (shortcut.modifier === "Meta") return e.metaKey;
+    if (shortcut.modifier === "Shift") return e.shiftKey;
+    return false;
+  }
+
+  window.addEventListener("keydown", async (e) => {
+    if (isRecordingShortcut) {
+      e.preventDefault();
+      e.stopPropagation();
+      const modifiers = ["AltLeft", "AltRight", "ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight", "MetaLeft", "MetaRight"];
+      if (modifiers.includes(e.code)) return;
+
+      const mod = e.altKey ? "Alt" : e.ctrlKey ? "Control" : e.metaKey ? "Meta" : e.shiftKey ? "Shift" : "None";
+      const cleanKey = e.code.replace("Key", "").replace("Digit", "");
+      const label = mod === "None" ? cleanKey : `${mod} + ${cleanKey}`;
+
+      shortcut = { modifier: mod, key: e.code, label };
+      isRecordingShortcut = false;
+      await Store.set({ jarvis_shortcut: shortcut });
+      updateShortcutUI();
+      return;
+    }
+
+    if (matchesShortcut(e) && !e.repeat) {
+      e.preventDefault();
+      isHolding = true;
+      startListening();
+    } else if (e.key === "Escape" && wrap.classList.contains("active")) {
+      wrap.classList.remove("active", "listening");
+    }
+  }, true);
+
+  window.addEventListener("keyup", (e) => {
+    if (isHolding && (e.code === shortcut.key || ["Alt", "Control", "Meta", "Shift"].includes(e.key))) {
+      isHolding = false;
+      stopListening();
+    }
+  }, true);
+
   document.getElementById("j-apps-btn").onclick = () => {
-    if (drawerOpen) return closeCard();
-    if (window.AppsUI) showCard((box) => window.AppsUI.render(box));
-  };
-  document.getElementById("j-key-btn").onclick = () => {
-    if (drawerOpen) return closeCard();
-    showCard(async (box) => {
-      const d = await Store.get(["jarvis_api_key", "geminiKey"]);
-      const k = d.jarvis_api_key || d.geminiKey || "";
-      box.innerHTML = '<div class="j-title">GEMINI API KEY</div><div style="display:flex;gap:6px;"><input id="j-k-in" type="password" class="j-input" value="' + k + '" placeholder="Paste AIza... key"/><button class="j-btn on" id="j-k-sv">Save</button></div>';
-      document.getElementById("j-k-sv").onclick = async () => {
-        const val = document.getElementById("j-k-in").value.trim();
-        await Store.set({ jarvis_api_key: val, geminiKey: val });
-        closeCard();
-        window.JarvisSpeak("API key saved.");
-      };
-    });
+    cfgDrawer.classList.remove("open");
+    appsDrawer.classList.toggle("open");
   };
 
-  core.onclick = () => { if (rec && !listening) try { rec.start(); } catch (e) {} };
-  document.getElementById("j-close").onclick = () => { if (currentAudio) currentAudio.pause(); speechSynthesis.cancel(); closeCard(); wrap.classList.remove("active"); };
-  input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter" && input.value.trim()) { const v = input.value.trim(); input.value = ""; route(v); } };
-  document.addEventListener("keydown", (e) => { if (!e.repeat && e.altKey && e.key.toLowerCase() === "j") { e.preventDefault(); wrap.classList.add("active"); if (rec && !listening) try { rec.start(); } catch (err) {} } });
+  document.getElementById("j-cfg-btn").onclick = () => {
+    appsDrawer.classList.remove("open");
+    cfgDrawer.classList.toggle("open");
+  };
+
+  document.getElementById("j-close-btn").onclick = () => {
+    wrap.classList.remove("active", "listening");
+  };
+
+  bindBtn.onclick = () => {
+    isRecordingShortcut = true;
+    bindBtn.textContent = "Press any key or 2-key combo now...";
+  };
+
+  document.getElementById("j-save-cfg").onclick = async () => {
+    await Store.set({
+      jarvis_api_key: document.getElementById("j-gemini-key").value.trim(),
+      fishKey: document.getElementById("j-fish-key").value.trim(),
+      fishModelId: document.getElementById("j-fish-id").value.trim()
+    });
+    statusEl.textContent = "Settings saved.";
+    cfgDrawer.classList.remove("open");
+  };
+
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && inputEl.value.trim()) {
+      runCommand(inputEl.value.trim());
+    }
+  });
+
+  function speakText(text) {
+    if (!text) return;
+    const cleanSpeech = text.replace(/[•*#]/g, "");
+    if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
+      chrome.runtime.sendMessage({ action: "speak_fish", text: cleanSpeech }, (res) => {
+        if (res && res.audioUrl) {
+          currentAudio = new Audio(res.audioUrl);
+          currentAudio.play().catch(() => fallbackTTS(cleanSpeech));
+        } else {
+          fallbackTTS(cleanSpeech);
+        }
+      });
+    } else {
+      fallbackTTS(cleanSpeech);
+    }
+  }
+
+  function fallbackTTS(text) {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  }
+
+  function showReply(title, text) {
+    statusEl.textContent = `J.A.R.V.I.S. • ${shortcut.label}`;
+    cardTitleEl.textContent = title || "J.A.R.V.I.S.";
+    cardBodyEl.textContent = text;
+    cardEl.classList.add("show");
+    speakText(text);
+  }
+
+  async function runCommand(raw) {
+    statusEl.textContent = "Thinking...";
+    const lower = raw.toLowerCase();
+
+    if (lower.includes("apps") && lower.includes("connect")) {
+      cfgDrawer.classList.remove("open");
+      appsDrawer.classList.add("open");
+      showReply("Supported Apps", "Click Connect next to any app in the card below to link it.");
+      return;
+    }
+
+    const pageContext = document.body && document.body.innerText ? document.body.innerText.slice(0, 1800) : document.title;
+    const saved = await Store.get(["connected_apps"]);
+
+    if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.id) {
+      chrome.runtime.sendMessage(
+        { action: "run_jarvis", prompt: raw, context: pageContext, connectedApps: saved.connected_apps || {} },
+        (res) => {
+          if (res && res.missingKey) cfgDrawer.classList.add("open");
+          showReply((res && res.title) || "J.A.R.V.I.S.", (res && res.reply) || "Done.");
+        }
+      );
+    }
+  }
+
+  loadSettings();
 })();

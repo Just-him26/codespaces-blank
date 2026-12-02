@@ -1,53 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "J.A.R.V.I.S. VoiceOS Studio",
-  "version": "5.0.0",
-  "description": "50-file autonomous VoiceOS overlay with natural-language calendar, email, docs, math, commerce, and DuckDuckGo services.",
-  "permissions": ["tabs", "activeTab", "storage"],
+  "name": "J.A.R.V.I.S. VoiceOS",
+  "version": "2.0",
+  "description": "Zero-key British butler AI operating system overlay with dry wit, live market telemetry, and voice intelligence.",
+  "permissions": ["storage", "tabs", "activeTab"],
   "host_permissions": [
-    "https://googleapis.com*",
+    "https://pollinations.ai*",
+    "https://duckduckgo.com*",
     "https://yahoo.com*",
-    "https://fish.audio*"
+    "https://*://*"
   ],
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "J.A.R.V.I.S. VoiceOS"
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
   },
-  "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": [
-        "stocks_data.js", "stocks_engine.js", "stocks_ui.js",
-        "study_data.js", "study_engine.js", "study_ui.js",
-        "apps_data.js", "apps_engine.js", "apps_ui.js",
-        "focus_data.js", "focus_engine.js", "focus_ui.js",
-        "budget.js", "deals.js", "media.js", "hud.js", "stocks.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/service_registry.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/app_scanner.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/calendar_manager.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/gmail_drafter.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/docs_writer.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/math_solver.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/price_evaluator.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/local_places.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/viral_explainer.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/code_architect.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/creative_studio.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/fitness_chef.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/travel_planner.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/translator_pro.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/weather_radar.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/unit_converter.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/password_vault.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/ddg_instant.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/clipboard_smart.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/timezone_world.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/daily_briefing.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/tab_automator.js",
-        "musketeers helperss (services)/musketeers_helpersss/some tuff huyss/universal_brain.js",
-        "content.js"
-      ],
+      "js": ["content.js"],
       "css": ["style.css"]
     }
   ]
