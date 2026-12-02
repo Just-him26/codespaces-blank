@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "J.A.R.V.I.S. VoiceOS",
+  "version": "2.0",
+  "description": "Zero-key British butler AI operating system overlay with dry wit, live market telemetry, and voice intelligence.",
+  "permissions": ["storage", "tabs", "activeTab"],
+  "host_permissions": [
+    "https://pollinations.ai*",
+    "https://duckduckgo.com*",
+    "https://yahoo.com*",
+    "https://*://*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["style.css"]
+    }
+  ]
+}
